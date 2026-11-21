@@ -263,7 +263,7 @@ Fluxo de trabalho:
 
 1. `npm run dev` — inicia os servidores e o watch de rebuild sobre `src/` e `manifest.json` (debounce ~150 ms).
 2. Instale `dev/hot-reload.user.js` **uma vez** no gerenciador (mesmos `@match` do script principal, `@grant none`, `@noframes`).
-3. Edite módulos em `src/`: o build de dev é refeito automaticamente (< 1 s) e a página recarrega sozinha via WebSocket/SSE.
+3. Edite módulos em `src/`: o build de dev é refeito automaticamente (< 1 s) e a página recarrega sozinha via SSE.
 
 Variáveis de ambiente: `PE_PORT`, `PE_WS_PORT`.
 

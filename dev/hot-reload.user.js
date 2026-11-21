@@ -25,17 +25,13 @@
 
     const HOST = '127.0.0.1';
     const PORT = 8788;
-    const WS_URL = `ws://${HOST}:${PORT}/`;
     const SSE_URL = `http://${HOST}:${PORT}/__reload`;
     const MIN_BACKOFF_MS = 1000;
     const MAX_BACKOFF_MS = 30000;
 
     let backoffMs = MIN_BACKOFF_MS;
     let timer = null;
-    let socket = null;
     let eventSource = null;
-    let socketOpened = false;
-    let sseAttempted = false;
 
     function log(message) {
         console.debug(`[pe-dev-reloader] ${message}`);
@@ -45,10 +41,6 @@
         if (timer) {
             clearTimeout(timer);
             timer = null;
-        }
-        if (socket) {
-            socket.close();
-            socket = null;
         }
         if (eventSource) {
             eventSource.close();
@@ -66,35 +58,6 @@
         if (message && message.type === 'reload') {
             log('recarregando página após notificação de build');
             location.reload();
-        }
-    }
-
-    function connectWebSocket() {
-        try {
-            socket = new WebSocket(WS_URL);
-            socket.onopen = () => {
-                socketOpened = true;
-                backoffMs = MIN_BACKOFF_MS;
-                sseAttempted = false;
-                log('WebSocket conectado ao servidor de reload');
-            };
-            socket.onmessage = (event) => handleMessage(event.data);
-            socket.onclose = () => {
-                socket = null;
-                handleDisconnect();
-            };
-            socket.onerror = () => {
-                if (!socketOpened && !sseAttempted) {
-                    sseAttempted = true;
-                    log('WebSocket indisponível; tentando EventSource');
-                    connectEventSource();
-                } else {
-                    handleDisconnect();
-                }
-            };
-        } catch (error) {
-            log(`WebSocket indisponível: ${error.message}`);
-            connectEventSource();
         }
     }
 
@@ -117,28 +80,17 @@
         }
     }
 
-    function handleDisconnect() {
-        if (socketOpened) {
-            scheduleReconnect();
-        } else if (!sseAttempted) {
-            sseAttempted = true;
-            connectEventSource();
-        } else {
-            scheduleReconnect();
-        }
-    }
-
     function scheduleReconnect() {
         if (timer) return;
         log(`reconectando em ${backoffMs / 1000} s`);
         timer = setTimeout(() => {
             timer = null;
             backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
-            connectWebSocket();
+            connectEventSource();
         }, backoffMs);
     }
 
-    connectWebSocket();
+    connectEventSource();
 
     window.addEventListener('beforeunload', clear);
 })();
